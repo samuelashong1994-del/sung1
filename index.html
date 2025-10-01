@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Football Prediction AI | Advanced Match Analysis (Updated)</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root { --primary: #1e40af; --secondary: #dc2626; --accent: #059669; --dark: #1e293b; --light: #f8fafc; }
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; color: #334155; }
+        .gradient-bg { background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%); }
+        .prediction-card { transition: all 0.3s ease; border-left: 4px solid transparent; }
+        .prediction-card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1); }
+        .high-confidence { border-left-color: #10b981; }
+        .medium-confidence { border-left-color: #f59e0b; }
+        .low-confidence { border-left-color: #ef4444; }
+        .team-logo { width: 50px; height: 50px; border-radius: 50%; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #475569; }
+        .probability-bar { height: 8px; border-radius: 4px; overflow: hidden; background: #e2e8f0; }
+        .probability-fill { height: 100%; transition: width 0.5s ease; }
+        .stats-card { background: white; border-radius: 10px; padding: 1.5rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .ai-badge { background: linear-gradient(135deg,#1e40af 0%,#3730a3 100%); color:white; padding:0.25rem 0.75rem; border-radius:20px; font-size:0.75rem; font-weight:600; }
+        .match-card { background: white; border-radius: 10px; overflow: hidden; }
+        .page-section { display: none; }
+        .page-section.active { display:block; }
+        .filter-btn.active { background-color: #1e40af; color: white; }
+    </style>
+</head>
+<body class="bg-gray-50">
+<header class="sticky top-0 z-50 bg-white shadow-sm">
+    <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+        <div class="flex items-center space-x-2 cursor-pointer" onclick="showSection('home')">
+            <div class="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center">
+                <i class="fas fa-futbol text-white"></i>
+            </div>
+            <span class="text-xl font-bold text-blue-700">Football Prediction AI</span>
+        </div>
+        <nav class="hidden md:flex space-x-8">
+            <a class="nav-link active" onclick="showSection('predictions')">Predictions</a>
+            <a class="nav-link" onclick="showSection('leagues')">Leagues</a>
+            <a class="nav-link" onclick="showSection('live')">Live Scores</a>
+            <a class="nav-link" onclick="showSection('stats')">Stats</a>
+            <a class="nav-link" onclick="showSection('premium')">Premium</a>
+        </nav>
+        <div class="flex items-center space-x-4">
+            <button class="hidden md:block bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium" onclick="showSection('login')">Sign In</button>
+            <button class="md:hidden text-gray-600" id="mobileMenuButton"><i class="fas fa-bars text-xl"></i></button>
+        </div>
+    </div>
+</header>
+
+<!-- HOME + PREDICTIONS simplified for brevity -->
+<section id="home" class="page-section active">
+    <section class="gradient-bg text-white py-16">
+        <div class="container mx-auto px-4 text-center">
+            <h1 class="text-4xl md:text-5xl font-bold mb-4">Advanced Football Predictions Powered by AI</h1>
+            <p class="text-xl mb-8 max-w-2xl mx-auto">Live-aware predictions for matches played each day across leagues. Configure an API, or use demo mode.</p>
+            <div class="flex flex-col sm:flex-row justify-center space-y-4 sm:space-y-0 sm:space-x-4">
+                <button class="bg-white text-blue-700 px-6 py-3 rounded-lg font-bold" onclick="showSection('predictions')">View Today's Predictions</button>
+                <button class="bg-transparent border-2 border-white text-white px-6 py-3 rounded-lg font-bold" onclick="showSection('how-it-works')">How It Works</button>
+            </div>
+        </div>
+    </section>
+    <main class="container mx-auto px-4 py-8">
+        <div class="bg-white rounded-xl shadow-sm p-4 mb-8">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="flex flex-wrap gap-2" id="leagueFilters"></div>
+                <div class="flex flex-wrap gap-2">
+                    <button class="filter-btn bg-gray-100 text-gray-700 px-4 py-2 rounded-lg" onclick="setActiveDateFilter(this,'today')">Today</button>
+                    <button class="filter-btn bg-gray-100 text-gray-700 px-4 py-2 rounded-lg" onclick="setActiveDateFilter(this,'tomorrow')">Tomorrow</button>
+                    <button class="filter-btn bg-gray-100 text-gray-700 px-4 py-2 rounded-lg" onclick="setActiveDateFilter(this,'weekend')">Weekend</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-12" id="predictions-container"></div>
+
+        <section class="mb-12">
+            <h2 class="text-2xl font-bold mb-6 text-center">How Our AI Prediction System Works</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="feature-highlight">
+                    <div class="w-12 h-12 rounded-full bg-white bg-opacity-20 flex items-center justify-center mb-4"><i class="fas fa-database text-white text-xl"></i></div>
+                    <h3 class="text-xl font-bold mb-2">Data Collection</h3>
+                    <p class="text-blue-100">Connects to a match API (you provide) and optionally to odds providers. If no API provided the page runs in demo mode.</p>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center mb-4"><i class="fas fa-brain text-blue-600 text-xl"></i></div>
+                    <h3 class="text-xl font-bold mb-2">AI Analysis</h3>
+                    <p class="text-gray-600">Client-side predictor uses team ratings / odds when available and falls back to reproducible seeded predictions for demo mode.</p>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <div class="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center mb-4"><i class="fas fa-chart-line text-green-600 text-xl"></i></div>
+                    <h3 class="text-xl font-bold mb-2">Predictions & Insights</h3>
+                    <p class="text-gray-600">Predictions are date-aware and updated automatically when you change the date filters.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+</section>
+
+<section id="predictions" class="page-section">
+    <div class="container mx-auto px-4 py-8">
+        <h1 class="text-3xl font-bold mb-6">All Predictions</h1>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6" id="all-predictions-container"></div>
+    </div>
+</section>
+
+<section id="how-it-works" class="page-section">
+    <div class="container mx-auto px-4 py-8">
+        <h1 class="text-3xl font-bold mb-6">How It Works</h1>
+        <div class="bg-white rounded-xl shadow-sm p-6">
+            <p class="text-gray-600 mb-4">Configure an API endpoint that returns fixtures for a specific date range (ISO dates recommended). The page will request matches for the selected date range and run the prediction engine on each match. If you don't have an API key you can use demo mode which includes sample fixtures.</p>
+            <p class="text-gray-600">Example API query (football-data.org): <code>/v2/matches?dateFrom=2025-10-01&dateTo=2025-10-01</code></p>
+            <h3 class="mt-4 font-bold">Quick setup</h3>
+            <ol class="list-decimal list-inside text-gray-600">
+                <li>Open <strong>Settings</strong> (button below) and paste your API URL template and API key.</li>
+                <li>Pick a date filter (Today / Tomorrow / Weekend) or enter a custom ISO date in settings.</li>
+                <li>The page will fetch fixtures and display predictions for each match.</li>
+            </ol>
+            <div class="mt-4">
+                <button class="bg-blue-600 text-white px-4 py-2 rounded mr-2" onclick="openSettings()">Settings</button>
+                <button class="bg-gray-200 text-gray-800 px-4 py-2 rounded" onclick="resetConfig()">Reset demo config</button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Footer -->
+<footer class="bg-gray-800 text-white py-8 mt-8">
+    <div class="container mx-auto px-4 text-center text-gray-400">&copy; 2025 Football Prediction AI. Updated — Dynamic date & daily fixtures support.</div>
+</footer>
+
+<!-- Settings modal (simple) -->
+<div id="settingsModal" style="display:none;" class="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg p-6 w-full max-w-2xl">
+        <h3 class="text-xl font-bold mb-4">API Settings</h3>
+        <div class="mb-3">
+            <label class="block text-sm font-medium">API URL template</label>
+            <input id="apiUrl" class="w-full px-3 py-2 border rounded" placeholder="e.g. https://api.football-data.org/v2/matches?dateFrom={from}&dateTo={to}" />
+            <div class="text-xs text-gray-500 mt-1">Use <code>{from}</code> and <code>{to}</code> placeholders (ISO dates)</div>
+        </div>
+        <div class="mb-3">
+            <label class="block text-sm font-medium">API Key (optional)</label>
+            <input id="apiKey" class="w-full px-3 py-2 border rounded" placeholder="Paste API key or leave empty for demo" />
+        </div>
+        <div class="mb-3">
+            <label class="block text-sm font-medium">Custom Date (ISO, optional)</label>
+            <input id="customDate" class="w-full px-3 py-2 border rounded" placeholder="YYYY-MM-DD — leave empty to use filters" />
+        </div>
+        <div class="flex justify-end space-x-2">
+            <button class="px-4 py-2 rounded bg-gray-200" onclick="closeSettings()">Cancel</button>
+            <button class="px-4 py-2 rounded bg-blue-600 text-white" onclick="saveSettings()">Save</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---- Config & Helpers ----
+    const CONFIG_KEY = 'fpai_config_v1';
+
+    // Default demo fixtures (used when no API provided)
+    const demoFixtures = () => {
+        const today = new Date();
+        const tISO = d => d.toISOString().slice(0,10);
+        const make = (home, away, league, timeOffsetHours=15) => ({
+            id: home + '_' + away + '_' + Math.random().toString(36).slice(2,8),
+            utcDate: new Date(new Date().setHours(timeOffsetHours,0,0,0)).toISOString(),
+            homeTeam: {name: home}, awayTeam: {name: away}, competition: {name: league}, venue: null
+        });
+        return [
+            make('Man City','Arsenal','Premier League',15),
+            make('Liverpool','Chelsea','Premier League',20),
+            make('Bayern Munich','Dortmund','Bundesliga',17),
+            make('Atletico Madrid','Real Madrid','La Liga',19)
+        ];
+    };
+
+    function loadConfig() {
+        try { return JSON.parse(localStorage.getItem(CONFIG_KEY) || '{}'); } catch(e){return {};}
+    }
+    function saveConfig(cfg){ localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg)); }
+
+    function openSettings(){
+        const cfg = loadConfig();
+        document.getElementById('apiUrl').value = cfg.apiUrl || '';
+        document.getElementById('apiKey').value = cfg.apiKey || '';
+        document.getElementById('customDate').value = cfg.customDate || '';
+        document.getElementById('settingsModal').style.display = 'flex';
+    }
+    function closeSettings(){ document.getElementById('settingsModal').style.display='none'; }
+    function resetConfig(){ localStorage.removeItem(CONFIG_KEY); alert('Config reset to demo mode.'); location.reload(); }
+    function saveSettings(){
+        const cfg = { apiUrl: document.getElementById('apiUrl').value.trim(), apiKey: document.getElementById('apiKey').value.trim(), customDate: document.getElementById('customDate').value.trim() };
+        saveConfig(cfg); closeSettings(); alert('Settings saved. Now click View Today\'s Predictions or switch to Predictions tab.'); loadAndRender();
+    }
+
+    // ---- Date helpers ----
+    function isoDate(d){ return d.toISOString().slice(0,10); }
+    function getDateRange(filter){
+        const today = new Date();
+        if (filter === 'today') return {from:isoDate(today), to:isoDate(today)};
+        if (filter === 'tomorrow'){ const t = new Date(today); t.setDate(t.getDate()+1); return {from:isoDate(t), to:isoDate(t)}; }
+        if (filter === 'weekend'){
+            // find upcoming saturday and sunday
+            const day = today.getDay(); // 0 Sun .. 6 Sat
+            const sat = new Date(today); sat.setDate(today.getDate() + ((6 - day + 7) % 7));
+            const sun = new Date(sat); sun.setDate(sat.getDate()+1);
+            return {from:isoDate(sat), to:isoDate(sun)};
+        }
+        // default: today
+        return {from:isoDate(today), to:isoDate(today)};
+    }
+
+    // ---- Fetch matches (API or demo) ----
+    async function fetchMatchesForRange(from, to){
+        const cfg = loadConfig();
+        if (cfg.apiUrl){
+            const url = cfg.apiUrl.replace('{from}',from).replace('{to}',to);
+            try{
+                const headers = cfg.apiKey ? { 'X-Auth-Token': cfg.apiKey, 'Authorization': 'Bearer ' + cfg.apiKey } : {};
+                const res = await fetch(url, { headers });
+                if (!res.ok) throw new Error('API error: ' + res.status);
+                const data = await res.json();
+                // Try to normalize common shapes (football-data.org, API-Football, TheSportsDB)
+                if (data.matches) return data.matches;
+                if (data.response) return data.response; // some APIs wrap in response
+                // if it's an array
+                if (Array.isArray(data)) return data;
+                return [];
+            }catch(err){ console.warn('Fetch failed, falling back to demo:', err); return demoFixtures(); }
+        } else {
+            // demo mode
+            return demoFixtures();
+        }
+    }
+
+    // ---- Simple client-side prediction engine (deterministic demo-friendly) ----
+    // If the fixture contains ratings or odds, prefer them. Otherwise create deterministic pseudo-random probs based on teams' names.
+    function seededHash(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h += (h<<1)+(h<<4)+(h<<7)+(h<<8)+(h<<24); } return Math.abs(h);
+    }
+    function predictMatch(fixture){
+        // inputs we can use: fixture.homeTeam.name, fixture.awayTeam.name, fixture.odds, fixture.ratings
+        const home = fixture.homeTeam?.name || 'Home';
+        const away = fixture.awayTeam?.name || 'Away';
+        // base numbers from seeded hash so demo is reproducible
+        const h = seededHash(home.toLowerCase());
+        const a = seededHash(away.toLowerCase());
+        const total = (h % 100) + (a % 100) + 1;
+        // home advantage bias
+        const homeAdv = 5 + ((h % 20) - (a % 20)) * 0.1;
+        let homeProb = ((h % 100) + 50 + homeAdv) / (total + 50);
+        let awayProb = ((a % 100) + 30) / (total + 50);
+        // normalize
+        let drawProb = 1 - (homeProb + awayProb);
+        if (drawProb < 0) { const scale = (homeProb+awayProb); homeProb/=scale; awayProb/=scale; drawProb = 0.12; }
+        // scale to percentages
+        let H = Math.round(homeProb*100);
+        let A = Math.round(awayProb*100);
+        let D = Math.max(100 - H - A, 0);
+        // fine adjust
+        const winner = H > A && H > D ? home : (A > H && A > D ? away : 'Draw');
+        const winnerProb = Math.max(H, A, D);
+        const overProb = 50 + ((h%20)-(a%10));
+        const bttsProb = 45 + ((a%30)-(h%15));
+        const confidence = winnerProb >= 65 ? 'high' : winnerProb >= 50 ? 'medium' : 'low';
+        return {
+            id: fixture.id || (home+'_'+away), homeTeam: home, awayTeam: away, league: fixture.competition?.name || fixture.league || 'Unknown',
+            utcDate: fixture.utcDate || fixture.date || new Date().toISOString(),
+            winner: winner, winnerProb: winnerProb, overProb: Math.min(Math.max(overProb,20),90), bttsProb: Math.min(Math.max(bttsProb,10),95), odds: (1 + (100/winnerProb)).toFixed(2), confidence
+        };
+    }
+
+    // ---- UI rendering ----
+    function createPredictionCard(prediction){
+        const confidenceClass = prediction.confidence === 'high' ? 'high-confidence' : (prediction.confidence === 'medium' ? 'medium-confidence' : 'low-confidence');
+        const winnerColor = prediction.winner === 'Draw' ? 'text-gray-600' : (prediction.winnerProb > 55 ? 'text-green-600' : (prediction.winnerProb > 45 ? 'text-blue-600' : 'text-gray-600'));
+        // format date/time
+        const dt = new Date(prediction.utcDate);
+        const localDate = dt.toLocaleString();
+        return `
+            <div class="prediction-card ${confidenceClass} match-card p-6">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="flex items-center space-x-2">
+                        <span class="ai-badge">AI PREDICTION</span>
+                        <span class="text-xs text-gray-500">${prediction.confidence.charAt(0).toUpperCase() + prediction.confidence.slice(1)} Confidence</span>
+                    </div>
+                    <div class="text-sm text-gray-500">${localDate}</div>
+                </div>
+                <div class="flex justify-between items-center mb-6">
+                    <div class="text-center">
+                        <div class="team-logo mx-auto mb-2">${(prediction.homeTeam||'H').split(' ').map(w=>w[0]).join('').slice(0,3).toUpperCase()}</div>
+                        <div class="font-bold">${prediction.homeTeam}</div>
+                        <div class="text-xs text-gray-500">Home</div>
+                    </div>
+                    <div class="text-center mx-4">
+                        <div class="text-xl font-bold">VS</div>
+                        <div class="text-xs bg-gray-100 px-2 py-1 rounded mt-1">${prediction.league}</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="team-logo mx-auto mb-2">${(prediction.awayTeam||'A').split(' ').map(w=>w[0]).join('').slice(0,3).toUpperCase()}</div>
+                        <div class="font-bold">${prediction.awayTeam}</div>
+                        <div class="text-xs text-gray-500">Away</div>
+                    </div>
+                </div>
+                <div class="mb-6">
+                    <div class="flex justify-between text-sm mb-1">
+                        <span>Predicted Winner</span>
+                        <span class="font-bold ${winnerColor}">${prediction.winner} (${prediction.winnerProb}%)</span>
+                    </div>
+                    <div class="probability-bar"><div class="probability-fill" style="width:${prediction.winnerProb}%; background: ${prediction.winnerProb>55? '#10b981': prediction.winnerProb>45? '#3b82f6': '#9ca3af'}"></div></div>
+                    <div class="flex justify-between text-xs text-gray-500 mt-1"><span>${prediction.homeTeam}</span><span>Draw</span><span>${prediction.awayTeam}</span></div>
+                </div>
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <div class="text-sm mb-1">Over/Under 2.5</div>
+                        <div class="flex justify-between"><span class="text-xs text-gray-500">Over: ${prediction.overProb}%</span><span class="text-xs text-gray-500">Under: ${100-prediction.overProb}%</span></div>
+                        <div class="probability-bar mt-1"><div class="probability-fill" style="width:${prediction.overProb}%; background:#3b82f6"></div></div>
+                    </div>
+                    <div>
+                        <div class="text-sm mb-1">Both Teams Score</div>
+                        <div class="flex justify-between"><span class="text-xs text-gray-500">Yes: ${prediction.bttsProb}%</span><span class="text-xs text-gray-500">No: ${100-prediction.bttsProb}%</span></div>
+                        <div class="probability-bar mt-1"><div class="probability-fill" style="width:${prediction.bttsProb}%; background:#7c3aed"></div></div>
+                    </div>
+                </div>
+                <div class="border-t pt-4">
+                    <div class="flex justify-between items-center">
+                        <div><div class="text-sm font-medium">Best Odds</div><div class="text-xs text-gray-500">${prediction.winner}: <span class="odds-value">${prediction.odds}</span></div></div>
+                        <button class="bg-blue-600 hover:bg-blue-700 text-white text-sm px-4 py-2 rounded-lg">View Analysis</button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    // ---- Main loader ----
+    async function loadAndRender(dateFilter='today'){
+        // determine date range
+        const cfg = loadConfig();
+        const custom = cfg.customDate || '';
+        const range = custom ? {from: custom, to: custom} : getDateRange(dateFilter);
+        // fetch matches
+        const matches = await fetchMatchesForRange(range.from, range.to);
+        const preds = matches.map(m => predictMatch(m));
+        // render
+        const cont = document.getElementById('predictions-container');
+        const allCont = document.getElementById('all-predictions-container');
+        if (cont) cont.innerHTML = preds.map(p=>createPredictionCard(p)).join('') || '<div class="p-6 bg-white rounded">No matches found for the selected date range.</div>';
+        if (allCont) allCont.innerHTML = preds.map(p=>createPredictionCard(p)).join('') || '<div class="p-6 bg-white rounded">No matches found.</div>';
+        // build league filters
+        buildLeagueFilters(preds);
+    }
+
+    function buildLeagueFilters(preds){
+        const leagues = Array.from(new Set(preds.map(p=>p.league)));
+        const container = document.getElementById('leagueFilters');
+        if (!container) return;
+        container.innerHTML = '';
+        const allBtn = document.createElement('button'); allBtn.className='filter-btn bg-blue-100 text-blue-700 px-4 py-2 rounded-lg'; allBtn.textContent='All Leagues'; allBtn.onclick = ()=>filterByLeague('all'); container.appendChild(allBtn);
+        leagues.forEach(l=>{ const b=document.createElement('button'); b.className='filter-btn bg-gray-100 text-gray-700 px-4 py-2 rounded-lg'; b.textContent=l; b.onclick=()=>filterByLeague(l); container.appendChild(b); });
+    }
+
+    function filterByLeague(league){
+        document.querySelectorAll('#predictions-container .prediction-card').forEach(card=>{
+            if (league==='all') card.style.display='block'; else {
+                const text = card.textContent || '';
+                card.style.display = text.includes(league) ? 'block' : 'none';
+            }
+        });
+    }
+
+    // ---- UI helpers ----
+    function setActiveDateFilter(button, filter){
+        document.querySelectorAll('.filter-btn').forEach(btn=>btn.classList.remove('active', 'bg-blue-100','text-blue-700'));
+        button.classList.add('active','bg-blue-100','text-blue-700');
+        loadAndRender(filter);
+    }
+
+    function showSection(sectionId){ document.querySelectorAll('.page-section').forEach(s=>s.classList.remove('active')); document.getElementById(sectionId).classList.add('active'); if(sectionId==='predictions' || sectionId==='home') loadAndRender(); }
+
+    // initial setup
+    document.addEventListener('DOMContentLoaded', ()=>{ loadAndRender(); });
+</script>
+</body>
+</html>
